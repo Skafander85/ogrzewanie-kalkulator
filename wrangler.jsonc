@@ -5,5 +5,8 @@
   "assets": {
     "directory": "./public",
     "not_found_handling": "404-page"
-  }
+  },
+  "routes": [
+    { "pattern": "ogrzewanie.remontkalkulator.online", "custom_domain": true }
+  ]
 }
