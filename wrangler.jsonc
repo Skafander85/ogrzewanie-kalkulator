@@ -6,6 +6,7 @@
     "directory": "./public",
     "not_found_handling": "404-page"
   },
+  "workers_dev": true,
   "routes": [
     { "pattern": "ogrzewanie.remontkalkulator.online", "custom_domain": true }
   ]
