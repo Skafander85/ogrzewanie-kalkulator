@@ -3,6 +3,7 @@
 import {
   SOURCES,
   normalizeSettings,
+  electricityPrice,
   computeHeat,
 } from './calc.js';
 
@@ -59,7 +60,7 @@ const effTable = document.getElementById('settings-eff');
 function buildSettingsUI() {
   let pHtml = '<thead><tr><th>Paliwo</th><th>Cena</th></tr></thead><tbody>';
   for (const p of PRICE_META) {
-    pHtml += `<tr><td>${p.label}</td><td>` +
+    pHtml += `<tr data-price-row="${p.id}"><td>${p.label}</td><td>` +
       `<input type="number" data-price="${p.id}" value="${settings.prices[p.id]}" min="0" step="0.01">` +
       `<span class="unit">${p.unit}</span></td></tr>`;
   }
@@ -76,8 +77,43 @@ function buildSettingsUI() {
   effTable.innerHTML = eHtml;
 }
 
+// ---- taryfa prądu (G11 / G12w) ----
+const elTariffType = document.getElementById('tariff-type');
+const elTariffG12w = document.getElementById('tariff-g12w');
+const elTariffDay = document.getElementById('tariff-day');
+const elTariffNight = document.getElementById('tariff-night');
+const elTariffShare = document.getElementById('tariff-night-share');
+const elTariffEffective = document.getElementById('tariff-effective');
+const nfPrice = new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 3, useGrouping: true });
+
+function syncTariffUI() {
+  const t = settings.tariff;
+  const focus = document.activeElement;
+
+  elTariffType.value = t.type;
+  if (focus !== elTariffDay) elTariffDay.value = t.day;
+  if (focus !== elTariffNight) elTariffNight.value = t.night;
+  if (focus !== elTariffShare) elTariffShare.value = Math.round(t.nightShare * 100);
+  elTariffG12w.hidden = t.type !== 'G12w';
+
+  // W G12w cena prądu wynika z pól dzień/noc — wiersz „Prąd" w tabeli cen jest wtedy ukryty.
+  const pradRow = pricesTable.querySelector('tr[data-price-row="prad"]');
+  if (pradRow) pradRow.hidden = t.type === 'G12w';
+
+  const eff = electricityPrice(settings);
+  if (t.type === 'G12w') {
+    const sharePct = Math.round(t.nightShare * 100);
+    elTariffEffective.textContent =
+      `Efektywna cena prądu: ${nfPrice.format(eff)} zł/kWh ` +
+      `(${sharePct}% nocy × ${nfPrice.format(t.night)} + ${100 - sharePct}% dnia × ${nfPrice.format(t.day)})`;
+  } else {
+    elTariffEffective.textContent = `Cena prądu (G11): ${nf2.format(settings.prices.prad)} zł/kWh`;
+  }
+}
+
 const settingsDetails = document.getElementById('settings-details');
-settingsDetails.addEventListener('input', (e) => {
+
+function onSettingsChange(e) {
   const el = e.target;
   if (el.dataset.price) {
     const v = Number(el.value);
@@ -85,15 +121,33 @@ settingsDetails.addEventListener('input', (e) => {
   } else if (el.dataset.effMode) {
     const v = Number(el.value);
     if (Number.isFinite(v) && v > 0) settings.eff[el.dataset.effMode][el.dataset.effId] = v;
+  } else if (el.id === 'tariff-type') {
+    settings.tariff.type = el.value === 'G12w' ? 'G12w' : 'G11';
+  } else if (el.id === 'tariff-day') {
+    const v = Number(el.value);
+    if (Number.isFinite(v) && v > 0) settings.tariff.day = v;
+  } else if (el.id === 'tariff-night') {
+    const v = Number(el.value);
+    if (Number.isFinite(v) && v >= 0) settings.tariff.night = v;
+  } else if (el.id === 'tariff-night-share') {
+    const v = Number(el.value);
+    if (Number.isFinite(v)) settings.tariff.nightShare = Math.min(1, Math.max(0, v / 100));
+  } else {
+    return;
   }
   saveSettings();
+  syncTariffUI();
   render();
-});
+}
+
+settingsDetails.addEventListener('input', onSettingsChange);
+settingsDetails.addEventListener('change', onSettingsChange);
 
 document.getElementById('reset-settings').addEventListener('click', () => {
   settings = normalizeSettings(null);
   saveSettings();
   buildSettingsUI();
+  syncTariffUI();
   render();
 });
 
@@ -147,8 +201,9 @@ function render() {
   elTbody.innerHTML = res.rows.map((r, i) => {
     const best = i === 0;
     const badge = best ? '<span class="badge-best">najtaniej</span>' : '';
+    const dot = `<span class="dot dot-${r.purchaseColor}" title="Koszt zakupu z montażem: ${r.purchaseRange}" aria-label="Koszt zakupu z montażem: ${r.purchaseRange}"></span>`;
     return `<tr class="${best ? 'best' : ''}">
-      <td>${r.name}${badge}</td>
+      <td>${dot}${r.name}${badge}</td>
       <td class="num">${fmtEta(r.eta)}</td>
       <td class="num">${fmtKwh(r.ePal)} kWh</td>
       <td class="num">${fmtZuzycie(r.zuzycie, r.unit)} ${r.unit}</td>
@@ -179,4 +234,5 @@ document.querySelectorAll('input[name="mode"]').forEach((r) => r.addEventListene
 
 // ---- start ----
 buildSettingsUI();
+syncTariffUI();
 render();

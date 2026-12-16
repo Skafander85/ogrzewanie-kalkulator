@@ -17,6 +17,13 @@ export const DEFAULTS = {
     pellet: 1.4,   // zł/kg
     drewno: 500,   // zł/m³ (mp)
   },
+  // Taryfa prądu (sekcja 4.5): dotyczy tylko 3 źródeł elektrycznych (prad).
+  tariff: {
+    type: 'G11',    // 'G11' | 'G12w'
+    day: 1.0,       // zł/kWh — G12w cena dzień
+    night: 0.55,    // zł/kWh — G12w cena noc
+    nightShare: 0.7, // udział nocy 0..1 (70%)
+  },
   eff: {
     dogrzanie: {
       klimatyzacja: 3.5,
@@ -68,6 +75,8 @@ export const STANDARD_LABELS = {
 };
 
 // 7 źródeł. energyPerUnit = energia jednostkowa paliwa (stała fizyczna, wg sekcji 5).
+// purchaseColor/purchaseRange = orientacyjny koszt zakupu z montażem (sekcja 5.1) — TYLKO informacja,
+// nie wpływa na sortowanie rankingu.
 export const SOURCES = [
   {
     id: 'klimatyzacja',
@@ -76,6 +85,8 @@ export const SOURCES = [
     fuelLabel: 'prąd',
     unit: 'kWh',
     energyPerUnit: 1,
+    purchaseColor: 'yellow',
+    purchaseRange: '15 000–30 000 zł',
   },
   {
     id: 'pompaCiepla',
@@ -84,6 +95,8 @@ export const SOURCES = [
     fuelLabel: 'prąd',
     unit: 'kWh',
     energyPerUnit: 1,
+    purchaseColor: 'red',
+    purchaseRange: '35 000–55 000 zł',
   },
   {
     id: 'gaz',
@@ -92,6 +105,8 @@ export const SOURCES = [
     fuelLabel: 'gaz ziemny',
     unit: 'm³',
     energyPerUnit: 10.8,
+    purchaseColor: 'yellow',
+    purchaseRange: '12 000–20 000 zł',
   },
   {
     id: 'pellet',
@@ -100,6 +115,8 @@ export const SOURCES = [
     fuelLabel: 'pellet',
     unit: 'kg',
     energyPerUnit: 4.8,
+    purchaseColor: 'yellow',
+    purchaseRange: '12 000–35 000 zł',
   },
   {
     id: 'kociolDrewno',
@@ -108,6 +125,8 @@ export const SOURCES = [
     fuelLabel: 'drewno liściaste',
     unit: 'm³ (mp)',
     energyPerUnit: 1700,
+    purchaseColor: 'yellow',
+    purchaseRange: '15 000–30 000 zł',
   },
   {
     id: 'kominek',
@@ -116,6 +135,8 @@ export const SOURCES = [
     fuelLabel: 'drewno liściaste',
     unit: 'm³ (mp)',
     energyPerUnit: 1700,
+    purchaseColor: 'yellow',
+    purchaseRange: '8 000–15 000 zł',
   },
   {
     id: 'piecElektrodowy',
@@ -124,7 +145,16 @@ export const SOURCES = [
     fuelLabel: 'prąd',
     unit: 'kWh',
     energyPerUnit: 1,
+    purchaseColor: 'green',
+    purchaseRange: '2 000–5 000 zł',
   },
+];
+
+// Legenda kolorów kosztu zakupu (sekcja 5.1). Progi stałe w kodzie.
+export const PURCHASE_LEGEND = [
+  { color: 'green', hex: '#16a34a', label: 'tani w zakupie', range: 'poniżej 10 000 zł' },
+  { color: 'yellow', hex: '#f59e0b', label: 'średni', range: '10 000–30 000 zł' },
+  { color: 'red', hex: '#dc2626', label: 'drogi', range: 'powyżej 30 000 zł' },
 ];
 
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : NaN);
@@ -133,6 +163,7 @@ const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : NaN);
 export function normalizeSettings(saved) {
   const out = {
     prices: { ...DEFAULTS.prices },
+    tariff: { ...DEFAULTS.tariff },
     eff: {
       dogrzanie: { ...DEFAULTS.eff.dogrzanie },
       sezon: { ...DEFAULTS.eff.sezon },
@@ -142,6 +173,15 @@ export function normalizeSettings(saved) {
   if (saved.prices && typeof saved.prices === 'object') {
     for (const k of Object.keys(out.prices)) {
       if (Number.isFinite(num(saved.prices[k])) && saved.prices[k] > 0) out.prices[k] = saved.prices[k];
+    }
+  }
+  // Stare zapisy bez taryfy -> domyślnie G11 + domyślne ceny G12w.
+  if (saved.tariff && typeof saved.tariff === 'object') {
+    out.tariff.type = saved.tariff.type === 'G12w' ? 'G12w' : 'G11';
+    if (Number.isFinite(num(saved.tariff.day)) && saved.tariff.day > 0) out.tariff.day = saved.tariff.day;
+    if (Number.isFinite(num(saved.tariff.night)) && saved.tariff.night >= 0) out.tariff.night = saved.tariff.night;
+    if (Number.isFinite(num(saved.tariff.nightShare))) {
+      out.tariff.nightShare = Math.min(1, Math.max(0, saved.tariff.nightShare));
     }
   }
   if (saved.eff && typeof saved.eff === 'object') {
@@ -154,6 +194,18 @@ export function normalizeSettings(saved) {
     }
   }
   return out;
+}
+
+// Efektywna cena prądu [zł/kWh] wg taryfy (sekcja 4.5).
+// G11: prices.prad; G12w: udziałNocy*noc + (1-udziałNocy)*dzień (domyślnie 0.685).
+// Dotyczy TYLKO 3 źródeł elektrycznych (fuelId === 'prad').
+export function electricityPrice(settings) {
+  const s = normalizeSettings(settings);
+  const t = s.tariff;
+  if (t.type === 'G12w') {
+    return t.nightShare * t.night + (1 - t.nightShare) * t.day;
+  }
+  return s.prices.prad;
 }
 
 // Zwraca { eCieplo, rows } albo { error }.
@@ -180,13 +232,14 @@ export function computeHeat(input, settings) {
   }
 
   const effSet = s.eff[mode];
+  const elPrice = electricityPrice(s);
 
   const rows = SOURCES.map((src) => {
     const etaRaw = Number(effSet[src.id]);
     const eta = Number.isFinite(etaRaw) && etaRaw > 0 ? etaRaw : 0;
     const ePal = eta > 0 ? eCieplo / eta : 0;
     const zuzycie = ePal / src.energyPerUnit;
-    const price = s.prices[src.fuelId];
+    const price = src.fuelId === 'prad' ? elPrice : s.prices[src.fuelId];
     const koszt = zuzycie * price;
     return {
       id: src.id,
@@ -198,6 +251,8 @@ export function computeHeat(input, settings) {
       zuzycie,
       price,
       koszt,
+      purchaseColor: src.purchaseColor,
+      purchaseRange: src.purchaseRange,
     };
   });
 

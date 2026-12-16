@@ -13,7 +13,8 @@ porównuje **7 źródeł ogrzewania** i pokazuje dla każdego:
 1. ile energii **końcowej** (paliwa) potrzebuje (kWh),
 2. zużycie paliwa w naturalnej jednostce (m³ gazu, kg pelletu, m³ drewna, kWh prądu),
 3. koszt w zł,
-4. ranking od najtańszego.
+4. ranking od najtańszego,
+5. kolorowy wskaźnik **kosztu zakupu** (zielony = tani, czerwony = drogi) — informacyjnie.
 
 Źródła: **klimatyzacja (pompa ciepła powietrze-powietrze), pompa ciepła (powietrze-woda), kocioł gazowy kondensacyjny, piec na pellet, kocioł na drewno (zgazowujący), kominek (wkład zamknięty), piec elektrodowy.**
 
@@ -34,6 +35,8 @@ Konkurencja zwykle pokazuje tylko roczny koszt albo tylko jedno źródło.
    Wiersze **posortowane po koszcie rosnąco**, najtańszy wyróżniony.
 4. **Prosty wykres słupkowy** kosztów (czysty CSS/JS, bez bibliotek).
 5. **Edytowalne ceny i sprawności** — panel „Ustawienia" zapisywany w `localStorage` + przycisk „Przywróć domyślne".
+6. **Wybór taryfy prądu (G11 / G12w)** — z ceną dzienną/nocną i udziałem energii w nocy.
+7. **Kolorowy wskaźnik kosztu zakupu** przy każdym źródle (zielony/żółty/czerwony) — tylko informacyjny.
 
 ---
 
@@ -46,6 +49,7 @@ Konkurencja zwykle pokazuje tylko roczny koszt albo tylko jedno źródło.
 - ❌ Pełny audyt energetyczny (U-value ścian, okien, mostków cieplnych) — zamiast tego gotowe selektory.
 - ❌ Symulacja wielu stref / pięter / godzinowa pogoda.
 - ❌ Emisje CO₂ (można dodać w v2 — to tani, lubiany feature).
+- ❌ Pełna kolumna „okres zwrotu / TCO" — kolor kosztu zakupu pokazujemy, ale **nie liczymy** zwrotu (v2).
 
 Uzasadnienie: wszystko powyżej to koszt utrzymania i złożoność bez wpływu na core value. Scope trzymamy ciasny.
 
@@ -101,6 +105,22 @@ dla każdego źródła s:
 Wynik sortuj po `koszt` rosnąco. `E_ciepło` pokaż raz jako wspólny nagłówek
 („Zapotrzebowanie na ciepło: 120 kWh" / „8 400 kWh/rok").
 
+### 4.5 Taryfa prądu (dotyczy 3 źródeł elektrycznych: klimatyzacja, pompa ciepła, piec elektrodowy)
+
+```
+cena_el = taryfa == "G11" ? cena_G11
+                          : udziałNocy × cena_noc + (1 − udziałNocy) × cena_dzień
+```
+
+- **G11** (domyślna): `cena_G11 = 1.00 zł/kWh` — jedna cena, brak podziału.
+- **G12w**: `cena_dzień = 1.00`, `cena_noc = 0.55`, `udziałNocy = 0.70` (70%) →
+  `cena_el = 0.70 × 0.55 + 0.30 × 1.00 = 0.685 zł/kWh`.
+
+`cena_el` **zastępuje** cenę „1.00 zł/kWh" dla trzech źródeł elektrycznych; źródła nieelektryczne
+(gaz, pellet, drewno, kominek) są bez zmian. Sortowanie dalej po `koszt`.
+`udziałNocy` to uproszczenie — jedna wartość dla wszystkich źródeł elektrycznych; w praktyce pompa ciepła
+i piec elektrodowy z buforem mogą grzać głównie w nocy, klimatyzacja (bez bufora) mniej.
+
 ---
 
 ## 5. Tabela systemów (sprawności, paliwo, ceny średnie PL 2025)
@@ -119,8 +139,8 @@ Wszystkie wartości **edytowalne w panelu „Ustawienia"**. Domyślne to **śred
 | Piec elektrodowy | 0.99 | 0.99 | prąd | 1 kWh | 1.00 zł/kWh |
 
 Uwagi do stałych (nie zgadywać — trzymać te wartości):
-- **Prąd**: 1,00 zł/kWh brutto w taryfie G11. URE podaje średnią 2025 = 0,92 zł/kWh (z dystrybucją);
-  detalicznie G11 brutto to 0,97–1,10 zł/kWh u głównych sprzedawców. (G12w noc ~0,55 — można dodać jako notkę.)
+- **Prąd (G11)**: 1,00 zł/kWh brutto. URE średnia 2025 = 0,92 zł/kWh; detal G11 brutto 0,97–1,10 zł/kWh.
+- **Prąd (G12w)**: cena dzienna 1,00 zł/kWh, cena nocna 0,55 zł/kWh, domyślny udział nocy 70% → efektywna 0,685 zł/kWh.
 - **Gaz**: energia **10,8 kWh/m³** (współczynnik konwersji HHV używany w rozliczeniach; sprawność 0,95 liczona
   względem HHV — kocioł kondensacyjny odzyskuje ciepło skraplania). Cena 3,13 zł/m³ ≈ 0,29 zł/kWh brutto
   (zakres ~2,6–3,5 zł/m³).
@@ -138,11 +158,27 @@ Uwagi do stałych (nie zgadywać — trzymać te wartości):
   nie podmieniać wartości wkładu.
 - **Pompy ciepła**: COP zależy od temperatury zewn. — dlatego dla sezonu używamy **SCOP** (średnia roczna),
   a dla dogrzania wyższego COP punktowego.
-- Kalkulator porównuje **koszt eksploatacji** (nie uwzględnia zakupu/montażu). Piec elektrodowy jest tani
-  w zakupie (~2–4 tys. zł), a pompa ciepła droga (~30–60 tys. zł) — pełne porównanie wymaga kolumny
-  „okres zwrotu", co zostawiamy na v2 (sekcja 9).
 - W panelu „Ustawienia" pozwól edytować **cenę w jednostce paliwa** (zł/kWh, zł/m³, zł/kg, zł/m³),
   nie przeliczaj z kWh. Ceny to wartości domyślne — użytkownik może je nadpisać.
+
+### 5.1 Koszt zakupu z montażem (orientacyjnie, PL 2025) — tylko informacyjnie, NIE wpływa na ranking
+
+Kolor pokazujemy przy każdym wierszu tabeli wyników (kropka + krótki opis w tooltip/legendzie).
+Ranking nadal sortuje **po koszcie eksploatacji** — koszt zakupu nie zmienia kolejności.
+
+| Źródło | Koszt zakupu + montaż | Kolor |
+| --- | --- | --- |
+| Piec elektrodowy | 2 000–5 000 zł | 🟢 zielony (tanie) |
+| Kominek (wkład zamknięty) | 8 000–15 000 zł | 🟡 żółty (średnie) |
+| Kocioł gazowy kondensacyjny | 12 000–20 000 zł | 🟡 żółty (średnie) |
+| Piec na pellet | 12 000–35 000 zł | 🟡 żółty (średnie) |
+| Kocioł na drewno (z buforem) | 15 000–30 000 zł | 🟡 żółty (średnie) |
+| Klimatyzacja (multi-split) | 15 000–30 000 zł | 🟡 żółty (średnie) |
+| Pompa ciepła (powietrze-woda) | 35 000–55 000 zł | 🔴 czerwony (drogie) |
+
+Progi (dla spójności, stałe w kodzie): zielony < 10 000 zł, żółty 10 000–30 000 zł, czerwony > 30 000 zł.
+Źródła: pompa ciepła 30–50 tys. (klima-t.eu), pellet 12–35 tys. (lokalno.pl), gaz 12–20 tys. (romgaz),
+drewno zgazowujący 5–34 tys. (murator/termo-expert), elektrodowy 1,5–4,5 tys. (Kospel/Galan).
 
 ---
 
@@ -154,10 +190,15 @@ Sekcja 1 Input:  ┌ Toggle: [Dogrzanie | Sezon grzewczy] ┐
                  ├ Metraż (number, m²)                   ┤
                  ├ Dogrzanie: T_początkowa, T_docelowa, masa budynku (select)
                  ├ Sezon: standard budynku (select)      ┤
-Sekcja 2 Ustawienia (collapsible): tabela cen i sprawności + „Przywróć domyślne"
+Sekcja 2 Ustawienia (collapsible):
+                 ├ Taryfa prądu: [G11 | G12w] (select)
+                 │   G12w → pokaż: cena dzień, cena noc, udział nocy (%)
+                 ├ Tabela cen paliw i sprawności
+                 └ „Przywróć domyślne"
 Sekcja 3 Wyniki:
                  ├ Nagłówek: „Zapotrzebowanie na ciepło: X kWh"
-                 ├ Tabela porównawcza (sort po koszcie)
+                 ├ Tabela porównawcza (sort po koszcie) + kolorowa kropka kosztu zakupu przy każdym wierszu
+                 ├ Legenda: 🟢 tani w zakupie · 🟡 średni · 🔴 drogi
                  ├ Wykres słupkowy kosztów (CSS)
                  └ Callout: „Najtańsze: <źródło> — <kwota>"
 Footer        : notka „Wartości orientacyjne…", link do parseclab.fyi
@@ -168,7 +209,9 @@ Wymagania techniczne UI:
   przecinek dziesiętny. Koszty 2 miejsca, kWh/m³/kg wg rozsądku (kWh 0–1 miejsca, m³ 2–3, kg 1–2).
 - Reaktywność bez frameworka — zwykły vanilla JS, event `input`, jeden `render()`.
 - Wartości wejściowe walidowane (`min`, `step`, guard `ΔT ≤ 0 → wynik 0`, metraż > 0).
-- `localStorage` pod kluczem np. `ogrzewanie:ustawienia` — zapis przy zmianie, odczyt przy starcie.
+- `localStorage` pod kluczem np. `ogrzewanie:ustawienia` — zapis przy zmianie, odczyt przy starcie;
+  zapamiętuj też wybór taryfy. Starsze zapisy (bez taryfy) → domyślnie G11.
+- Kolory kosztu zakupu: zielony `#16a34a`, żółty `#f59e0b`, czerwony `#dc2626` (dostosuj do motywu).
 
 ---
 
@@ -191,7 +234,7 @@ Wymagania techniczne UI:
 
 Agent MUSI potwierdzić te wyniki (dokładność ±0.1 zł). Domyślne ceny z sekcji 5.
 
-### Test A — Dogrzanie
+### Test A — Dogrzanie (G11, domyślne)
 Input: A=100 m², T_pocz=10°C, T_doc=20°C (ΔT=10 K), masa=średnia (0.12).
 `E_ciepło = 100 × 10 × 0.12 = 120 kWh`.
 
@@ -205,7 +248,7 @@ Input: A=100 m², T_pocz=10°C, T_doc=20°C (ΔT=10 K), masa=średnia (0.12).
 | Kominek (0.75) | 160 kWh | 0.094 m³ (mp) | 47.06 zł |
 | Piec elektrodowy (0.99) | 121.2 kWh | 121.2 kWh | 121.21 zł |
 
-### Test B — Sezon
+### Test B — Sezon (G11, domyślne)
 Input: A=120 m², standard=„dobrze ocieplony" (70 kWh/m²/rok).
 `E_ciepło = 120 × 70 = 8 400 kWh/rok`.
 
@@ -219,11 +262,28 @@ Input: A=120 m², standard=„dobrze ocieplony" (70 kWh/m²/rok).
 | Kominek (0.75) | 11 200 kWh | 6.59 m³ (mp) | 3 294.12 zł |
 | Piec elektrodowy (0.99) | 8 484.8 kWh | 8 484.8 kWh | 8 484.85 zł |
 
+### Test C — Sezon, taryfa G12w (dzień 1.00, noc 0.55, udział nocy 70% → cena_el 0.685)
+Ten sam input co Test B (A=120, dobrze ocieplony, E=8 400 kWh/rok). Zmieniają się **tylko 3 źródła elektryczne**:
+
+| Źródło | E_paliwo | Zużycie/rok | Koszt/rok |
+| --- | --- | --- | --- |
+| Pompa ciepła (SCOP 3.8) | 2 210.5 kWh | 2 210.5 kWh | **1 514.21 zł** |
+| Klimatyzacja (SCOP 3.2) | 2 625 kWh | 2 625 kWh | 1 798.13 zł |
+| Piec elektrodowy (0.99) | 8 484.8 kWh | 8 484.8 kWh | 5 812.12 zł |
+| Gaz (0.95) | 8 842.1 kWh | 818.71 m³ | 2 562.56 zł |
+| Kocioł na drewno (0.90) | 9 333.3 kWh | 5.49 m³ (mp) | 2 745.10 zł |
+| Pellet (0.88) | 9 545.5 kWh | 1 988.64 kg (≈2.0 t) | 2 784.09 zł |
+| Kominek (0.75) | 11 200 kWh | 6.59 m³ (mp) | 3 294.12 zł |
+
+Ranking G12w (najtańszy pierwszy): pompa 1 514,21 < klima 1 798,13 < gaz 2 562,56 < kocioł drewno 2 745,10 < pellet 2 784,09 < kominek 3 294,12 < elektrodowy 5 812,12.
+
 ### Testy brzegowe
 - `T_doc ≤ T_pocz` → `ΔT=0` → wszystkie koszty 0, bez NaN.
 - Metraż `0`/puste → pokaż komunikat walidacji, nie licz.
+- Przełączenie G11 ↔ G12w → zmieniają się **tylko** 3 wiersze elektryczne; nieelektryczne bez zmian.
 - Zmiana ceny w „Ustawienia" → natychmiastowe przeliczenie + trwałość po odświeżeniu (localStorage).
-- „Przywróć domyślne" → wraca do tabeli z sekcji 5.
+- „Przywróć domyślne" → wraca do tabeli z sekcji 5 (taryfa G11, ceny domyślne).
+- Koszt zakupu: kropka kolorowa + opis przy każdym wierszu; ranking NIE zależy od koloru.
 
 ---
 
@@ -232,8 +292,8 @@ Input: A=120 m², standard=„dobrze ocieplony" (70 kWh/m²/rok).
 1. **Free + SEO** (MVP): darmowy, pozycjonuje się na frazy „kalkulator kosztów ogrzewania",
    „pompa ciepła czy gaz", „pellet czy pompa ciepła", „piec elektrodowy czy pompa ciepła". Zero budżetu reklamowego.
 2. **v2 — lead-gen / afiliacja**: linki afiliacyjne do dostawców pelletu/pomp ciepła + blok „dopłata Czyste Powietrze".
-3. **v2 — koszt zakupu + okres zwrotu (TCO)**: kolumna z kosztem urządzenia/montażu i czasem zwrotu
-   (np. piec elektrodowy ~2–4 tys. zł vs pompa ciepła ~30–60 tys. zł) — bez tego ranking jest nieuczciwy.
+3. **v2 — pełne TCO / okres zwrotu**: zamiana kolorowego wskaźnika na pełną kolumnę „koszt zakupu + czas zwrotu"
+   (już mamy dane z sekcji 5.1; trzeba tylko doliczyć podział kosztu zakupu na lata i porównać z oszczędnością roczną).
 4. **v2 — Raport PDF (płatny przez Autopay)**: rozbudowany kosztorys z wykresami; ponownie wykorzystać
    istniejącą integrację Autopay z `website` (ServiceID 228426). Wtedy dochodzi Worker + D1 + szablon PDF.
 

@@ -87,8 +87,34 @@
 
     <!-- Sekcja 2: ustawienia (collapsible) -->
     <details class="card settings" id="settings-details">
-      <summary>Ustawienia: ceny paliw i sprawności</summary>
+      <summary>Ustawienia: taryfa prądu, ceny paliw i sprawności</summary>
       <p class="muted small">Domyślne wartości to średnie ceny w Polsce 2025 (brutto). Zmiany zapisują się w przeglądarce (localStorage).</p>
+
+      <div class="tariff">
+        <h3 class="settings-subhead">Taryfa prądu</h3>
+        <div class="field">
+          <label for="tariff-type">Taryfa</label>
+          <select id="tariff-type" name="tariff-type">
+            <option value="G11">G11 — jedna cena</option>
+            <option value="G12w">G12w — dzień / noc</option>
+          </select>
+        </div>
+        <div class="fields-grid" id="tariff-g12w" hidden>
+          <div class="field">
+            <label for="tariff-day">Cena dzień <span class="muted">(zł/kWh)</span></label>
+            <input type="number" id="tariff-day" name="tariff-day" min="0" step="0.01" value="1.00">
+          </div>
+          <div class="field">
+            <label for="tariff-night">Cena noc <span class="muted">(zł/kWh)</span></label>
+            <input type="number" id="tariff-night" name="tariff-night" min="0" step="0.01" value="0.55">
+          </div>
+          <div class="field">
+            <label for="tariff-night-share">Udział nocy <span class="muted">(%)</span></label>
+            <input type="number" id="tariff-night-share" name="tariff-night-share" min="0" max="100" step="1" value="70">
+          </div>
+        </div>
+        <p class="muted small" id="tariff-effective"></p>
+      </div>
 
       <table class="settings-table" id="settings-prices" aria-label="Ceny paliw"></table>
       <table class="settings-table" id="settings-eff" aria-label="Sprawności i COP"></table>
@@ -114,6 +140,13 @@
           </thead>
           <tbody id="results-tbody"></tbody>
         </table>
+
+        <p class="legend" id="purchase-legend" aria-label="Legenda kosztu zakupu">
+          <span class="legend-item"><span class="dot dot-green"></span>tani w zakupie (do 10 000 zł)</span>
+          <span class="legend-item"><span class="dot dot-yellow"></span>średni (10 000–30 000 zł)</span>
+          <span class="legend-item"><span class="dot dot-red"></span>drogi (powyżej 30 000 zł)</span>
+          <span class="legend-note">Kropka = orientacyjny koszt zakupu z montażem (patrz tooltip); nie wpływa na ranking.</span>
+        </p>
 
         <div class="chart" id="chart" aria-hidden="true"></div>
 
