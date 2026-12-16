@@ -57,11 +57,13 @@ body {
 .site-header h1 { font-size: 1.9rem; line-height: 1.2; margin: 14px 0 8px; }
 .lead { color: var(--muted); max-width: 60ch; margin: 0 0 12px; }
 
-/* top row: brand + cross-link nav (mirrors RemontKalkulator header) */
-.header-top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-.header-nav { display: flex; align-items: center; gap: 1rem; }
-.header-nav a { text-decoration: none; color: var(--muted); font-size: 0.94rem; }
-.header-nav a:hover { color: var(--text); }
+/* top row: ParsecLab brand (left) + RemontKalkulator logo link (right) */
+.header-top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+
+/* RemontKalkulator logo link — same look as the remontkalkulator.online header brand */
+.rk-brand { display: inline-flex; align-items: center; gap: 0.55rem; text-decoration: none; font-weight: 700; letter-spacing: -0.01em; font-size: 1.05rem; color: var(--text); }
+.rk-mark { display: grid; place-items: center; width: 30px; height: 30px; background: #059669; color: #fff; border-radius: 8px; font-size: 0.82rem; font-weight: 800; }
+.rk-accent { color: #059669; }
 
 /* Cards */
 .card {
