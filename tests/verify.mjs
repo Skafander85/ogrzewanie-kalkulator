@@ -31,6 +31,13 @@ check('gaz zuzycie [m3]', ra.gaz.zuzycie, 11.7, 0.01);
 check('pellet zuzycie [kg]', ra.pellet.zuzycie, 28.41, 0.01);
 check('kominek zuzycie [m3 mp]', ra.kominek.zuzycie, 0.094, 0.001);
 check('gaz E_paliwo [kWh]', ra.gaz.ePal, 126.3, 0.1);
+check('kociolDrewno koszt', ra.kociolDrewno.koszt, 39.22);
+check('kociolDrewno E_paliwo [kWh]', ra.kociolDrewno.ePal, 133.3, 0.1);
+check('kociolDrewno zuzycie [m3 mp]', ra.kociolDrewno.zuzycie, 0.078, 0.001);
+check('piecElektrodowy koszt', ra.piecElektrodowy.koszt, 121.21);
+check('piecElektrodowy E_paliwo [kWh]', ra.piecElektrodowy.ePal, 121.2, 0.1);
+check('piecElektrodowy zuzycie [kWh]', ra.piecElektrodowy.zuzycie, 121.2, 0.1);
+check('Test A: 7 wierszy', a.rows.length, 7, 0);
 
 // ---- Test B — Sezon ----
 console.log('\n== Test B — Sezon (A=120, dobrze ocieplony=70) ==');
@@ -48,6 +55,13 @@ check('kominek koszt', rb.kominek.koszt, 3294.12);
 check('gaz zuzycie [m3]', rb.gaz.zuzycie, 818.71, 0.01);
 check('pellet zuzycie [kg]', rb.pellet.zuzycie, 1988.64, 0.01);
 check('kominek zuzycie [m3 mp]', rb.kominek.zuzycie, 6.59, 0.01);
+check('kociolDrewno koszt', rb.kociolDrewno.koszt, 2745.1);
+check('kociolDrewno E_paliwo [kWh]', rb.kociolDrewno.ePal, 9333.3, 0.1);
+check('kociolDrewno zuzycie [m3 mp]', rb.kociolDrewno.zuzycie, 5.49, 0.01);
+check('piecElektrodowy koszt', rb.piecElektrodowy.koszt, 8484.85);
+check('piecElektrodowy E_paliwo [kWh]', rb.piecElektrodowy.ePal, 8484.8, 0.1);
+check('piecElektrodowy zuzycie [kWh]', rb.piecElektrodowy.zuzycie, 8484.8, 0.1);
+check('Test B: 7 wierszy', b.rows.length, 7, 0);
 
 // ---- Kolejnosc rankingu (rosnaco po koszcie) ----
 console.log('\n== Ranking ==');
@@ -57,6 +71,24 @@ console.log(`A: ${orderA}`);
 console.log(`B: ${orderB}`);
 check('A najtanszy = pompaCiepla', a.rows[0].id === 'pompaCiepla' ? 0 : 1, 0, 0);
 check('B najtanszy = pompaCiepla', b.rows[0].id === 'pompaCiepla' ? 0 : 1, 0, 0);
+check(
+  'A pelny ranking (7)',
+  orderA === 'pompaCiepla < klimatyzacja < gaz < kociolDrewno < pellet < kominek < piecElektrodowy' ? 0 : 1,
+  0,
+  0,
+);
+check(
+  'B pelny ranking (7)',
+  orderB === 'pompaCiepla < gaz < klimatyzacja < kociolDrewno < pellet < kominek < piecElektrodowy' ? 0 : 1,
+  0,
+  0,
+);
+
+// stale nowych zrodel (sekcja 5 bryfu)
+check('eta dogrzanie kociolDrewno', DEFAULTS.eff.dogrzanie.kociolDrewno, 0.9, 0);
+check('eta dogrzanie piecElektrodowy', DEFAULTS.eff.dogrzanie.piecElektrodowy, 0.99, 0);
+check('eta sezon kociolDrewno', DEFAULTS.eff.sezon.kociolDrewno, 0.9, 0);
+check('eta sezon piecElektrodowy', DEFAULTS.eff.sezon.piecElektrodowy, 0.99, 0);
 
 // ---- Testy brzegowe ----
 console.log('\n== Brzegowe ==');

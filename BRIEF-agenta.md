@@ -8,14 +8,14 @@
 ## 1. Cel produktu
 
 Jednostronicowy kalkulator, który dla zadanych parametrów (metraż + temperatura / standard budynku)
-porównuje **5 źródeł ogrzewania** i pokazuje dla każdego:
+porównuje **7 źródeł ogrzewania** i pokazuje dla każdego:
 
 1. ile energii **końcowej** (paliwa) potrzebuje (kWh),
 2. zużycie paliwa w naturalnej jednostce (m³ gazu, kg pelletu, m³ drewna, kWh prądu),
 3. koszt w zł,
 4. ranking od najtańszego.
 
-Źródła: **klimatyzacja (pompa ciepła powietrze-powietrze), pompa ciepła (powietrze-woda), kocioł gazowy kondensacyjny, piec na pellet, kominek (wkład zamknięty).**
+Źródła: **klimatyzacja (pompa ciepła powietrze-powietrze), pompa ciepła (powietrze-woda), kocioł gazowy kondensacyjny, piec na pellet, kocioł na drewno (zgazowujący), kominek (wkład zamknięty), piec elektrodowy.**
 
 ### Przewaga (dlaczego ktoś wejdzie i zostanie)
 Jedno miejsce, które **liczy i porównuje** wszystkie popularne źródła naraz i podaje wynik
@@ -114,7 +114,9 @@ Wszystkie wartości **edytowalne w panelu „Ustawienia"**. Domyślne to **śred
 | Pompa ciepła (powietrze-woda) | COP 4.0 | SCOP 3.8 | prąd | 1 kWh | 1.00 zł/kWh |
 | Kocioł gazowy kondensacyjny | 0.95 | 0.95 | gaz ziemny | 10.8 kWh/m³ | 3.13 zł/m³ |
 | Piec na pellet | 0.88 | 0.88 | pellet | 4.8 kWh/kg | 1.40 zł/kg |
+| Kocioł na drewno (zgazowujący) | 0.90 | 0.90 | drewno liściaste sezonowane | 1700 kWh/m³ (mp) | 500 zł/m³ |
 | Kominek (wkład zamknięty) | 0.75 | 0.75 | drewno liściaste sezonowane | 1700 kWh/m³ (mp) | 500 zł/m³ |
+| Piec elektrodowy | 0.99 | 0.99 | prąd | 1 kWh | 1.00 zł/kWh |
 
 Uwagi do stałych (nie zgadywać — trzymać te wartości):
 - **Prąd**: 1,00 zł/kWh brutto w taryfie G11. URE podaje średnią 2025 = 0,92 zł/kWh (z dystrybucją);
@@ -126,10 +128,19 @@ Uwagi do stałych (nie zgadywać — trzymać te wartości):
 - **Drewno**: „metr przestrzenny (mp)" = nasypany/stosowany m³. 1 mp ≈ 0,65 m³ drewna litego;
   drewno liściaste, wilgotność 15–20% → ~1700 kWh/m³(mp). **Jednostkę pokazywać jawnie jako „m³ (mp)"**.
   Cena 500 zł/m³ to liściaste sezonowane (dąb/buk/grab); iglaste 250–350 zł/m³.
+- **Kocioł na drewno (zgazowujący)**: η 0,90 (5. klasa / ekoprojekt; Zębiec Wenus Wood 91,7–92,6%,
+  źródła 90–92%). **To samo drewno co kominek** (1700 kWh/m³, 500 zł/m³), ale wyższa sprawność → tańszy
+  w eksploatacji niż kominek. Wymaga bufora ciepła i ręcznego załadunku — nie mylić z kominkiem.
+- **Piec elektrodowy**: η 0,99 — ogrzewanie oporowe, **BEZ COP**. ~1,01 zł/kWh ciepła. „Sprawność >100%"
+  to marketing, nie fizyka (Kospel EKCO, Galan; urządzenie 1,5–4,5 tys. zł). Najtańszy w zakupie,
+  najdroższy w eksploatacji.
 - **Kominek otwarty** (nie wkład) ma sprawność ~0.30–0.40 — jeśli chcesz dodać tę opcję, to osobny wiersz,
   nie podmieniać wartości wkładu.
 - **Pompy ciepła**: COP zależy od temperatury zewn. — dlatego dla sezonu używamy **SCOP** (średnia roczna),
   a dla dogrzania wyższego COP punktowego.
+- Kalkulator porównuje **koszt eksploatacji** (nie uwzględnia zakupu/montażu). Piec elektrodowy jest tani
+  w zakupie (~2–4 tys. zł), a pompa ciepła droga (~30–60 tys. zł) — pełne porównanie wymaga kolumny
+  „okres zwrotu", co zostawiamy na v2 (sekcja 9).
 - W panelu „Ustawienia" pozwól edytować **cenę w jednostce paliwa** (zł/kWh, zł/m³, zł/kg, zł/m³),
   nie przeliczaj z kWh. Ceny to wartości domyślne — użytkownik może je nadpisać.
 
@@ -170,7 +181,7 @@ Wymagania techniczne UI:
 - Deploy: `npx wrangler pages deploy public --project-name=ogrzewanie-kalkulator`
   (lub Worker static assets jak dotychczas). Konto Cloudflare: `iskanderos85@gmail.com`.
 - SEO (to jest kanał pozyskania, nie płatne reklamy):
-  - `<title>`: „Kalkulator kosztów ogrzewania 2025 — porównaj pompę ciepła, gaz, pellet, drewno"
+  - `<title>`: „Kalkulator kosztów ogrzewania 2025 — porównaj pompę ciepła, gaz, pellet, drewno, prąd"
   - `meta description`, `og:` tagi, semantyczny HTML, `lang="pl"`, szybki LCP (bez zewn. skryptów/fontów CDN).
 - Własny `AGENTS.md` w repo (krótki) opisujący strukturę i stałe — wzoruj się na `~/sites/website/AGENTS.md`.
 
@@ -189,8 +200,10 @@ Input: A=100 m², T_pocz=10°C, T_doc=20°C (ΔT=10 K), masa=średnia (0.12).
 | Pompa ciepła (COP 4.0) | 30.0 kWh | 30.0 kWh | **30.00 zł** |
 | Klimatyzacja (COP 3.5) | 34.3 kWh | 34.3 kWh | 34.29 zł |
 | Gaz (0.95) | 126.3 kWh | 11.70 m³ | 36.61 zł |
+| Kocioł na drewno (0.90) | 133.3 kWh | 0.078 m³ (mp) | 39.22 zł |
 | Pellet (0.88) | 136.4 kWh | 28.41 kg | 39.77 zł |
 | Kominek (0.75) | 160 kWh | 0.094 m³ (mp) | 47.06 zł |
+| Piec elektrodowy (0.99) | 121.2 kWh | 121.2 kWh | 121.21 zł |
 
 ### Test B — Sezon
 Input: A=120 m², standard=„dobrze ocieplony" (70 kWh/m²/rok).
@@ -201,8 +214,10 @@ Input: A=120 m², standard=„dobrze ocieplony" (70 kWh/m²/rok).
 | Pompa ciepła (SCOP 3.8) | 2 210.5 kWh | 2 210.5 kWh | **2 210.53 zł** |
 | Gaz (0.95) | 8 842.1 kWh | 818.71 m³ | 2 562.56 zł |
 | Klimatyzacja (SCOP 3.2) | 2 625 kWh | 2 625 kWh | 2 625.00 zł |
+| Kocioł na drewno (0.90) | 9 333.3 kWh | 5.49 m³ (mp) | 2 745.10 zł |
 | Pellet (0.88) | 9 545.5 kWh | 1 988.64 kg (≈2.0 t) | 2 784.09 zł |
 | Kominek (0.75) | 11 200 kWh | 6.59 m³ (mp) | 3 294.12 zł |
+| Piec elektrodowy (0.99) | 8 484.8 kWh | 8 484.8 kWh | 8 484.85 zł |
 
 ### Testy brzegowe
 - `T_doc ≤ T_pocz` → `ΔT=0` → wszystkie koszty 0, bez NaN.
@@ -215,9 +230,11 @@ Input: A=120 m², standard=„dobrze ocieplony" (70 kWh/m²/rok).
 ## 9. Monetyzacja / kierunek (na później, NIE w MVP)
 
 1. **Free + SEO** (MVP): darmowy, pozycjonuje się na frazy „kalkulator kosztów ogrzewania",
-   „pompa ciepła czy gaz", „pellet czy pompa ciepła". To jest kanał pozyskania — zero budżetu reklamowego.
+   „pompa ciepła czy gaz", „pellet czy pompa ciepła", „piec elektrodowy czy pompa ciepła". Zero budżetu reklamowego.
 2. **v2 — lead-gen / afiliacja**: linki afiliacyjne do dostawców pelletu/pomp ciepła + blok „dopłata Czyste Powietrze".
-3. **v2 — Raport PDF (płatny przez Autopay)**: rozbudowany kosztorys z wykresami; ponownie wykorzystać
+3. **v2 — koszt zakupu + okres zwrotu (TCO)**: kolumna z kosztem urządzenia/montażu i czasem zwrotu
+   (np. piec elektrodowy ~2–4 tys. zł vs pompa ciepła ~30–60 tys. zł) — bez tego ranking jest nieuczciwy.
+4. **v2 — Raport PDF (płatny przez Autopay)**: rozbudowany kosztorys z wykresami; ponownie wykorzystać
    istniejącą integrację Autopay z `website` (ServiceID 228426). Wtedy dochodzi Worker + D1 + szablon PDF.
 
 Na MVP **nie** dokładamy płatności ani kont — core value to samo porównanie.

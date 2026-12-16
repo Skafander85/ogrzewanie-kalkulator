@@ -23,14 +23,18 @@ export const DEFAULTS = {
       pompaCiepla: 4.0,
       gaz: 0.95,
       pellet: 0.88,
+      kociolDrewno: 0.9,
       kominek: 0.75,
+      piecElektrodowy: 0.99,
     },
     sezon: {
       klimatyzacja: 3.2,
       pompaCiepla: 3.8,
       gaz: 0.95,
       pellet: 0.88,
+      kociolDrewno: 0.9,
       kominek: 0.75,
+      piecElektrodowy: 0.99,
     },
   },
 };
@@ -63,7 +67,7 @@ export const STANDARD_LABELS = {
   pasywny: 'Energooszczędny / pasywny',
 };
 
-// 5 źródeł. energyPerUnit = energia jednostkowa paliwa (stała fizyczna, wg sekcji 5).
+// 7 źródeł. energyPerUnit = energia jednostkowa paliwa (stała fizyczna, wg sekcji 5).
 export const SOURCES = [
   {
     id: 'klimatyzacja',
@@ -98,12 +102,28 @@ export const SOURCES = [
     energyPerUnit: 4.8,
   },
   {
+    id: 'kociolDrewno',
+    name: 'Kocioł na drewno (zgazowujący)',
+    fuelId: 'drewno',
+    fuelLabel: 'drewno liściaste',
+    unit: 'm³ (mp)',
+    energyPerUnit: 1700,
+  },
+  {
     id: 'kominek',
     name: 'Kominek (wkład zamknięty)',
     fuelId: 'drewno',
     fuelLabel: 'drewno liściaste',
     unit: 'm³ (mp)',
     energyPerUnit: 1700,
+  },
+  {
+    id: 'piecElektrodowy',
+    name: 'Piec elektrodowy',
+    fuelId: 'prad',
+    fuelLabel: 'prąd',
+    unit: 'kWh',
+    energyPerUnit: 1,
   },
 ];
 

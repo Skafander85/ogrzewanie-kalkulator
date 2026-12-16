@@ -1,6 +1,6 @@
 # AGENTS.md — Kalkulator kosztów ogrzewania (ParsecLab)
 
-Jednostronicowy, statyczny kalkulator porównujący 5 źródeł ogrzewania w Polsce.
+Jednostronicowy, statyczny kalkulator porównujący 7 źródeł ogrzewania w Polsce.
 Vanilla JS, bez frameworka, bez build stepu, bez Workera i bez D1.
 
 ## Mapa plików
@@ -19,8 +19,9 @@ Vanilla JS, bez frameworka, bez build stepu, bez Workera i bez D1.
 - **Dogrzanie:** `E_cieplo = A × max(0, T_doc − T_pocz) × c_bud`; `c_bud`: lekka 0.08, średnia 0.12, ciężka 0.18.
 - **Sezon:** `E_cieplo = A × wskaźnik`; stary 180, średni 110, dobry 70, pasywny 40 kWh/m²/rok.
 - **Wspólne:** `E_paliwo = E_cieplo / η`; `zużycie = E_paliwo / energia_jedn`; `koszt = zużycie × cena_jedn`.
-- **Domyślne ceny PL 2025:** prąd 1.00 zł/kWh (η 3.5/3.2 i 4.0/3.8), gaz 3.13 zł/m³ @10.8 kWh/m³ (η 0.95),
-  pellet 1.40 zł/kg @4.8 kWh/kg (η 0.88), drewno 500 zł/m³(mp) @1700 kWh/m³(mp) (η 0.75).
+- **Domyślne ceny PL 2025:** prąd 1.00 zł/kWh (COP 3.5/3.2 i 4.0/3.8; piec elektrodowy η 0.99/0.99, bez COP),
+  gaz 3.13 zł/m³ @10.8 kWh/m³ (η 0.95), pellet 1.40 zł/kg @4.8 kWh/kg (η 0.88),
+  drewno 500 zł/m³(mp) @1700 kWh/m³(mp) (kocioł na drewno zgazowujący η 0.90, kominek η 0.75).
 - Energia jednostkowa paliwa to **stała fizyczna** (nieedytowalna w UI, wg briefu „trzymać te wartości”).
   Edytowalne: ceny paliw + sprawności/COP (dwa zestawy: dogrzanie i sezon).
 
