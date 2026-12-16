@@ -1,0 +1,15 @@
+{
+  "name": "ogrzewanie-kalkulator",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Kalkulator porównania kosztów ogrzewania (PL) — statyczna strona, bez Workera i bez D1",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "node tests/verify.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4.164.0"
+  }
+}

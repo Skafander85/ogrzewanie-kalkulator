@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kalkulator kosztów ogrzewania 2025 — porównaj pompę ciepła, gaz, pellet, drewno</title>
+  <meta name="description" content="Porównaj koszty ogrzewania w Polsce: pompa ciepła, klimatyzacja, kocioł gazowy kondensacyjny, piec na pellet i kominek. Oblicz zużycie paliwa (m³ gazu, kg pelletu, m³ drewna) i koszt. Edytowalne ceny i sprawności.">
+  <meta name="robots" content="index, follow">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pl_PL">
+  <meta property="og:site_name" content="ParsecLab">
+  <meta property="og:title" content="Kalkulator kosztów ogrzewania 2025 — porównaj pompę ciepła, gaz, pellet, drewno">
+  <meta property="og:description" content="Ile kosztuje ogrzewanie twojego mieszkania? Porównaj 5 źródeł ciepła: klimatyzacja, pompa ciepła, gaz, pellet, kominek. Zużycie paliwa i koszt w zł.">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="https://parseclab.fyi" rel="noopener">
+        <span class="brand-mark">PL</span> ParsecLab
+      </a>
+      <h1>Kalkulator kosztów ogrzewania</h1>
+      <p class="lead">Porównaj jednym kliknięciem 5 źródeł ciepła — klimatyzację, pompę ciepła, kocioł gazowy, pellet i kominek. Zobacz ile paliwa i ile złotych rocznie pochłania każde z nich.</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- Sekcja 1: dane wejściowe -->
+    <section class="card" aria-labelledby="inputs-heading">
+      <h2 id="inputs-heading">Dane</h2>
+
+      <div class="mode-toggle" role="radiogroup" aria-label="Tryb obliczeń">
+        <label class="mode-option">
+          <input type="radio" name="mode" id="mode-dogrzanie" value="dogrzanie" checked>
+          <span>Dogrzanie</span>
+        </label>
+        <label class="mode-option">
+          <input type="radio" name="mode" id="mode-sezon" value="sezon">
+          <span>Sezon grzewczy</span>
+        </label>
+      </div>
+
+      <div class="field">
+        <label for="area">Metraż <span class="muted">(m²)</span></label>
+        <input type="number" id="area" name="area" value="100" min="1" step="1" inputmode="numeric">
+      </div>
+
+      <div id="dogrzanie-fields" class="fields-grid">
+        <div class="field">
+          <label for="t-start">Temperatura początkowa <span class="muted">(°C)</span></label>
+          <input type="number" id="t-start" name="t-start" value="10" min="-10" max="40" step="0.5">
+        </div>
+        <div class="field">
+          <label for="t-target">Temperatura docelowa <span class="muted">(°C)</span></label>
+          <input type="number" id="t-target" name="t-target" value="20" min="-10" max="40" step="0.5">
+        </div>
+        <div class="field">
+          <label for="mass">Masa budynku</label>
+          <select id="mass" name="mass">
+            <option value="lekka">Lekka (szkielet, GK)</option>
+            <option value="srednia" selected>Średnia (pustak, ocieplony)</option>
+            <option value="ciezka">Ciężka (cegła pełna / beton)</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="sezon-fields" class="fields-grid" hidden>
+        <div class="field">
+          <label for="standard">Standard budynku</label>
+          <select id="standard" name="standard">
+            <option value="stary">Stary, nieocieplony (przed ~1990)</option>
+            <option value="sredni">Średnio ocieplony (1990–2010)</option>
+            <option value="dobry" selected>Dobrze ocieplony / nowy (po 2015)</option>
+            <option value="pasywny">Energooszczędny / pasywny</option>
+          </select>
+        </div>
+      </div>
+
+      <p id="error" class="error" role="alert" hidden></p>
+    </section>
+
+    <!-- Sekcja 2: ustawienia (collapsible) -->
+    <details class="card settings" id="settings-details">
+      <summary>Ustawienia: ceny paliw i sprawności</summary>
+      <p class="muted small">Domyślne wartości to średnie ceny w Polsce 2025 (brutto). Zmiany zapisują się w przeglądarce (localStorage).</p>
+
+      <table class="settings-table" id="settings-prices" aria-label="Ceny paliw"></table>
+      <table class="settings-table" id="settings-eff" aria-label="Sprawności i COP"></table>
+
+      <button type="button" id="reset-settings" class="btn-secondary">Przywróć domyślne</button>
+    </details>
+
+    <!-- Sekcja 3: wyniki -->
+    <section class="card" aria-labelledby="results-heading">
+      <h2 id="results-heading">Wyniki</h2>
+      <p id="heat-demand" class="heat-demand"></p>
+
+      <div id="results-body">
+        <table class="results-table" id="results-table">
+          <thead>
+            <tr>
+              <th>Źródło</th>
+              <th>Sprawność / COP</th>
+              <th>Energia końcowa</th>
+              <th>Zużycie</th>
+              <th>Koszt</th>
+            </tr>
+          </thead>
+          <tbody id="results-tbody"></tbody>
+        </table>
+
+        <div class="chart" id="chart" aria-hidden="true"></div>
+
+        <div class="callout" id="callout" role="status"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>Wartości orientacyjne — wyniki zależą od rzeczywistych cen paliw, sprawności urządzeń i strat ciepła budynku. Kalkulator nie stanowi audytu energetycznego.</p>
+      <p><a href="https://parseclab.fyi" rel="noopener">ParsecLab</a> — małe, użyteczne narzędzia.</p>
+    </div>
+  </footer>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,86 @@
+// Weryfikacja wektorów testowych z BRIEF-agenta.md sekcja 8.
+// Uruchomienie: node tests/verify.mjs
+import { computeHeat, DEFAULTS } from '../public/calc.js';
+
+let failed = 0;
+
+function check(label, actual, expected, tol = 0.1) {
+  const ok = Math.abs(actual - expected) <= tol;
+  if (!ok) failed++;
+  console.log(`${ok ? 'OK ' : 'FAIL'} ${label}: ${actual.toFixed(4)} (oczek. ${expected}, tol ${tol})`);
+}
+
+function rowsById(res) {
+  return Object.fromEntries(res.rows.map((r) => [r.id, r]));
+}
+
+// ---- Test A — Dogrzanie ----
+console.log('\n== Test A — Dogrzanie (A=100, 10->20 C, srednia) ==');
+const a = computeHeat(
+  { mode: 'dogrzanie', area: 100, tStart: 10, tTarget: 20, mass: 'srednia' },
+  DEFAULTS,
+);
+check('E_cieplo [kWh]', a.eCieplo, 120, 0.01);
+const ra = rowsById(a);
+check('pompaCiepla koszt', ra.pompaCiepla.koszt, 30.0);
+check('klimatyzacja koszt', ra.klimatyzacja.koszt, 34.29);
+check('gaz koszt', ra.gaz.koszt, 36.61);
+check('pellet koszt', ra.pellet.koszt, 39.77);
+check('kominek koszt', ra.kominek.koszt, 47.06);
+check('gaz zuzycie [m3]', ra.gaz.zuzycie, 11.7, 0.01);
+check('pellet zuzycie [kg]', ra.pellet.zuzycie, 28.41, 0.01);
+check('kominek zuzycie [m3 mp]', ra.kominek.zuzycie, 0.094, 0.001);
+check('gaz E_paliwo [kWh]', ra.gaz.ePal, 126.3, 0.1);
+
+// ---- Test B — Sezon ----
+console.log('\n== Test B — Sezon (A=120, dobrze ocieplony=70) ==');
+const b = computeHeat(
+  { mode: 'sezon', area: 120, standard: 'dobry' },
+  DEFAULTS,
+);
+check('E_cieplo [kWh/rok]', b.eCieplo, 8400, 0.01);
+const rb = rowsById(b);
+check('pompaCiepla koszt', rb.pompaCiepla.koszt, 2210.53);
+check('gaz koszt', rb.gaz.koszt, 2562.56);
+check('klimatyzacja koszt', rb.klimatyzacja.koszt, 2625.0);
+check('pellet koszt', rb.pellet.koszt, 2784.09);
+check('kominek koszt', rb.kominek.koszt, 3294.12);
+check('gaz zuzycie [m3]', rb.gaz.zuzycie, 818.71, 0.01);
+check('pellet zuzycie [kg]', rb.pellet.zuzycie, 1988.64, 0.01);
+check('kominek zuzycie [m3 mp]', rb.kominek.zuzycie, 6.59, 0.01);
+
+// ---- Kolejnosc rankingu (rosnaco po koszcie) ----
+console.log('\n== Ranking ==');
+const orderA = a.rows.map((r) => r.id).join(' < ');
+const orderB = b.rows.map((r) => r.id).join(' < ');
+console.log(`A: ${orderA}`);
+console.log(`B: ${orderB}`);
+check('A najtanszy = pompaCiepla', a.rows[0].id === 'pompaCiepla' ? 0 : 1, 0, 0);
+check('B najtanszy = pompaCiepla', b.rows[0].id === 'pompaCiepla' ? 0 : 1, 0, 0);
+
+// ---- Testy brzegowe ----
+console.log('\n== Brzegowe ==');
+const z = computeHeat(
+  { mode: 'dogrzanie', area: 100, tStart: 20, tTarget: 20, mass: 'srednia' },
+  DEFAULTS,
+);
+check('deltaT=0 -> E_cieplo 0', z.eCieplo, 0, 0);
+const zOk = z.rows.every((r) => r.koszt === 0 && Number.isFinite(r.koszt));
+check('deltaT=0 -> wszystkie koszty 0 i bez NaN', zOk ? 0 : 1, 0, 0);
+
+const area0 = computeHeat({ mode: 'dogrzanie', area: 0, tStart: 10, tTarget: 20, mass: 'srednia' }, DEFAULTS);
+check('area=0 -> error', area0.error ? 0 : 1, 0, 0);
+console.log('  error:', area0.error);
+
+const empty = computeHeat({ mode: 'sezon', area: null, standard: 'dobry' }, DEFAULTS);
+check('area=puste -> error', empty.error ? 0 : 1, 0, 0);
+
+// zmiana ceny -> przeliczenie
+const cheaperGas = JSON.parse(JSON.stringify(DEFAULTS));
+cheaperGas.prices.gaz = 1.0;
+const b2 = computeHeat({ mode: 'sezon', area: 120, standard: 'dobry' }, cheaperGas);
+const rb2 = rowsById(b2);
+check('gaz po obnizce ceny (3.13->1.00) koszt', rb2.gaz.koszt, 818.71, 0.02);
+
+console.log(`\n${failed === 0 ? 'ALL PASS' : failed + ' FAILED'}`);
+process.exit(failed === 0 ? 0 : 1);
